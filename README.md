@@ -16,6 +16,9 @@
 │   ├── src/domain/           每个模块独立数据计算与状态逻辑
 │   ├── src/api/local-service.ts   本地数据服务：列表、筛选、动作流转、导出
 │   ├── src/data/             模块元数据 / 示例数据 / localStorage 持久化
+│   ├── src/release/          发布登记本、版本严格诊断、浏览器报错采集（纯逻辑可单测）
+│   ├── src/bulletin/         现场简报白名单净化渲染（保留文字与加粗格式）
+│   ├── scripts/              值班发布 CLI 与双包拆分、sourcemap 定位适配
 │   └── vite.config.ts        dev server 配置（open: false，无 /api 代理）
 ├── .gitignore
 └── docker-compose.yml
@@ -37,6 +40,41 @@ npm run dev
 cd frontend
 npm run build
 ```
+
+普通 `vite build` 只产出无 sourcemap 的 `dist/`。值班发布请走下面的双包流程。
+
+## 值班发布：公开发布包 + 内部诊断包
+
+每次发布产出两个**独立交付包**，落在 `frontend/releases/<版本>+<构建标识>/`：
+
+| 交付包 | 目录 | sourcemap | 谁能用 |
+| --- | --- | --- | --- |
+| 公开发布包 | `public/` | 0 个，JS 中也无 `sourceMappingURL` 引用 | 所有人，两个入口 `index.html`（运营概览）与 `desk.html`（简报编辑台）均可打开 |
+| 内部诊断包 | `internal/` | 同次构建的全部 sourcemap（hidden） | 有访问权限的值班人员，用于核对同次发布的浏览器报错位置 |
+
+构建期会把发布版本号与构建标识注入产物（页面导航处显示「发布版本 x.y.z」），
+浏览器报错报告因此自带发布版本。报告先落浏览器 `localStorage` 队列再投递，
+发布或网络中断后刷新不丢，恢复后可重放。
+
+```bash
+cd frontend
+npm run release -- 2026.12.10     # 发布：登记 building → 构建 → 拆双包 → ready
+npm run release:list              # 查看各版本状态、线上指针与报告数
+npm run release:report -- r.json  # 接收一份浏览器报错（幂等）
+npm run release:diagnose          # 按报告版本逐条定位，有待诊断项时退出码 2
+npm run release:rollback -- 2026.12.9   # 回退线上指针到上一次完整公开发布包
+npm run release:recover -- 2026.12.10   # 中断恢复：重建/续做未完成发布
+```
+
+诊断规则（核心）：
+
+- **只按报告自带的发布版本**找同版本内部诊断包，不看当前线上指针。
+  回退后旧报错仍按原发布诊断，不会被刚回退下来的新版包误判。
+- 同版本诊断包还在生成、发布中断或尚未送达时，结论为「待诊断」（`pending`），
+  绝不拿相邻版本的包顶替；运营概览与简报发布不被待诊断阻塞。
+- 同版本包补齐后重新诊断即得到源码位置（`located`），结论注明依据的 `.map` 文件。
+- 发布状态与报告持久化在 `releases/registry.json`（原子写入），
+  原始报告另存于 `releases/reports/`；中断恢复后历史数据原样保留。
 
 ## 业务模块
 

@@ -8,7 +8,13 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "release": "vite-node scripts/cli-release.ts",
+    "release:recover": "vite-node scripts/cli-recover.ts",
+    "release:list": "vite-node scripts/cli-list.ts",
+    "release:report": "vite-node scripts/cli-report.ts",
+    "release:diagnose": "vite-node scripts/cli-diagnose.ts",
+    "release:rollback": "vite-node scripts/cli-rollback.ts"
   },
   "dependencies": {
     "vue": "^3.4.21",

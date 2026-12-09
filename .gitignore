@@ -30,6 +30,10 @@ classes/
 *.war
 *.local
 
+# ===== 值班发布交付物（公开发布包/内部诊断包按版本落在 frontend/releases） =====
+releases/
+**/releases/
+
 # ===== 包管理器 / 构建缓存 =====
 .npm/
 .cache/
